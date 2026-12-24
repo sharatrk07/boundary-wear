@@ -1,0 +1,3 @@
+name: boundary-wear
+include:
+  - infra/compose/docker-compose.yml

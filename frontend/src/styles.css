@@ -1,0 +1,10 @@
+:root { --bg:#0B0D12; --surface:#141823; --text:#E8ECF4; --muted:#8A94A8; --red:#E11D48; --cyan:#22D3EE; color-scheme: dark; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; }
+a { color:var(--cyan); text-decoration:none; }
+header, main { max-width:960px; margin:auto; padding:16px; }
+header a { color:var(--text); font-size:1.4rem; font-weight:700; }
+.filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+input, select, button { font:inherit; color:var(--text); background:var(--surface); border:1px solid #2a3244; border-radius:8px; padding:8px 12px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+.card { background:var(--surface); border-radius:12px; padding:16px; border-top:3px solid var(--red); color:var(--text); }
+.muted { color:var(--muted); }
