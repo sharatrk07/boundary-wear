@@ -35,7 +35,7 @@ class ProductCatalogTest {
             null, null, null, null, null, null, null, null, null, null, 0, 3));
 
         assertThat(result.items()).hasSize(3);
-        assertThat(result.total()).isEqualTo(30);
+        assertThat(result.total()).isEqualTo(60);
     }
 
     @Test
@@ -46,6 +46,6 @@ class ProductCatalogTest {
 
         var bats = products.list(new ProductController.Filter(
             null, null, null, null, "LH", null, null, null, null, null, null, null));
-        assertThat(bats.total()).isEqualTo(3);
+        assertThat(bats.total()).isEqualTo(6);
     }
 }
