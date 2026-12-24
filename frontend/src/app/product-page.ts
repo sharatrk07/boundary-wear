@@ -13,12 +13,15 @@ import { ProductDetail } from './models';
     @if (product.error()) {
       <p>Could not load this product.</p>
     } @else if (product.hasValue()) {
+      @if (product.value().image_url) {
+        <img class="hero" [src]="product.value().image_url" [alt]="product.value().name">
+      }
       <h1>{{ product.value().name }}</h1>
       <p class="muted">{{ product.value().description }}</p>
       <h2>{{ product.value().price_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</h2>
       @for (v of product.value().variants; track v.id) {
         <p class="row">
-          <span>{{ v.size }}, {{ v.colour }} ({{ v.stock }} in stock)</span>
+          <span>{{ v.size }}, {{ v.colour }} ({{ v.stock < 1 ? 'sold out' : v.stock + ' in stock' }})</span>
           <button [disabled]="v.stock < 1" (click)="add(v.id)">Add to cart</button>
         </p>
       }

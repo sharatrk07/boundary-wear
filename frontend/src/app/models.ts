@@ -4,6 +4,7 @@ export interface Product {
   category_code: string;
   team_code: string | null;
   price_paise: number;
+  image_url: string;
 }
 export interface ProductPage { items: Product[]; total: number; }
 export interface ProductDetail extends Product {

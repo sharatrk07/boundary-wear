@@ -23,7 +23,7 @@ class ProductCatalogTest {
     @Test
     void filtersByCategoryColourAndPrice() {
         var result = products.list(new ProductController.Filter(
-            "hoodie", null, null, "black", null, "oversized", null, 1900, null, "cheapest", null, null));
+            "hoodie", "oni", null, "red", null, "oversized", null, 1900, null, "cheapest", null, null));
 
         assertThat(result.total()).isEqualTo(1);
         assertThat(result.items().getFirst().get("name")).isEqualTo("Oni Smash Hoodie");
@@ -35,6 +35,17 @@ class ProductCatalogTest {
             null, null, null, null, null, null, null, null, null, null, 0, 3));
 
         assertThat(result.items()).hasSize(3);
-        assertThat(result.total()).isEqualTo(8);
+        assertThat(result.total()).isEqualTo(30);
+    }
+
+    @Test
+    void everyProductHasAnImageAndTheSizeFilterWorks() {
+        var all = products.list(new ProductController.Filter(
+            null, null, null, null, null, null, null, null, null, null, 0, 100));
+        assertThat(all.items()).allSatisfy(p -> assertThat(p.get("image_url")).isNotNull());
+
+        var bats = products.list(new ProductController.Filter(
+            null, null, null, null, "LH", null, null, null, null, null, null, null));
+        assertThat(bats.total()).isEqualTo(3);
     }
 }

@@ -12,3 +12,5 @@ input, select, button { font:inherit; color:var(--text); background:var(--surfac
 .spacer { flex:1; }
 .stack { display:flex; flex-direction:column; gap:10px; max-width:320px; }
 button { cursor:pointer; }
+.card img { width:100%; border-radius:8px; display:block; }
+.hero { width:100%; max-width:360px; border-radius:12px; display:block; margin-top:12px; }

@@ -36,7 +36,7 @@ class CartTest {
     void addsMergesAndProtectsItems() {
         var alice = newUser("alice@example.com");
         var bob = newUser("bob@example.com");
-        UUID variant = jdbc.sql("SELECT id FROM product_variants LIMIT 1").query(UUID.class).single();
+        UUID variant = jdbc.sql("SELECT id FROM product_variants WHERE stock >= 10 LIMIT 1").query(UUID.class).single();
 
         carts.add(alice, new CartController.Add(variant, 2));
         var cart = carts.add(alice, new CartController.Add(variant, 3));

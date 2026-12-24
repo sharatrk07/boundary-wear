@@ -22,7 +22,8 @@ class ProductController {
     record ProductPage(List<Map<String, Object>> items, int page, int pageSize, long total) {}
 
     private static final String COLUMNS =
-        "p.id, p.name, p.category_code, p.team_code, p.anime_theme, p.price_paise, p.customisable";
+        "p.id, p.name, p.category_code, p.team_code, p.anime_theme, p.price_paise, p.customisable, "
+        + "(SELECT i.url FROM product_images i WHERE i.product_id = p.id ORDER BY i.position LIMIT 1) AS image_url";
 
     private final JdbcClient jdbc;
 
@@ -75,7 +76,8 @@ class ProductController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
         }
         var product = new HashMap<>(rows.getFirst());
-        product.put("variants", jdbc.sql("SELECT id, size, colour, fit, stock FROM product_variants WHERE product_id = :id")
+        product.put("variants", jdbc.sql("SELECT id, size, colour, fit, stock FROM product_variants WHERE product_id = :id "
+                + "ORDER BY array_position(ARRAY['S','M','L','XL','XXL','SH','LH'], size)")
             .param("id", id).query().listOfRows());
         product.put("images", jdbc.sql("SELECT url FROM product_images WHERE product_id = :id ORDER BY position")
             .param("id", id).query().listOfRows());
