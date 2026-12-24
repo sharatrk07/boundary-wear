@@ -5,7 +5,7 @@
 - IDs are UUIDs, except order numbers, which start at 1001.
 - One schema per service. No foreign keys across schemas.
 - REST base path `/api/v1`. Auth header: `Authorization: Bearer <JWT>`.
-- Lists take `page` and `size` (default 20, max 100) and return `{items, page, size, total}`.
+- Lists take `page` (from 0) and `pageSize` (default 20, max 100) and return `{items, page, pageSize, total}`.
 - Errors use `application/problem+json`: `{title, status, detail}`.
 
 ## store-service REST
