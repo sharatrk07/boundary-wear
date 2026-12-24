@@ -1,0 +1,3 @@
+CREATE SCHEMA store;
+CREATE SCHEMA chat;
+CREATE SCHEMA match;
