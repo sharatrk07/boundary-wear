@@ -10,6 +10,7 @@ import { Auth } from './auth';
       <a routerLink="/">Boundary Wear</a>
       <span class="spacer"></span>
       <a routerLink="/cart">Cart</a>
+      <a routerLink="/orders">Orders</a>
       @if (auth.token()) {
         <button (click)="auth.save(null)">Log out</button>
       } @else {

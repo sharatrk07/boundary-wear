@@ -23,6 +23,7 @@
 | PATCH /cart/items/{id} | user | quantity | 200 cart |
 | DELETE /cart/items/{id} | user | | 204 |
 | POST /checkout | user | addressId; header Idempotency-Key | 201 order, reserved 10 min; 409 out of stock |
+| POST /payments/stub/{orderId} | owner, test only | | 200 order |
 | POST /payments/razorpay/order | user | orderId | 201 provider order |
 | POST /payments/razorpay/verify | user | provider ids, signature | 200 order |
 | POST /payments/razorpay/webhook | signature | provider event | 200 |

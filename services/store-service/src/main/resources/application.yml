@@ -16,3 +16,5 @@ spring:
 app:
   jwt:
     secret: ${JWT_SECRET}
+  payments:
+    stub: true   # test payments only

@@ -32,6 +32,7 @@ interface CartData {
         <p>Your cart is empty. <a routerLink="/">Browse products</a></p>
       }
       <h2>Total: {{ cart.value().totalPaise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</h2>
+      <p><a routerLink="/checkout">Proceed to checkout</a></p>
       <p role="alert">{{ message() }}</p>
     } @else {
       <p>Loading...</p>
