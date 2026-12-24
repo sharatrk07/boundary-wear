@@ -1,7 +1,8 @@
-import { Component, input } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { httpResource } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Component, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { Auth } from './auth';
 import { ProductDetail } from './models';
 
 @Component({
@@ -15,17 +16,34 @@ import { ProductDetail } from './models';
       <h1>{{ product.value().name }}</h1>
       <p class="muted">{{ product.value().description }}</p>
       <h2>{{ product.value().price_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</h2>
-      <ul>
-        @for (v of product.value().variants; track v.id) {
-          <li>{{ v.size }}, {{ v.colour }} ({{ v.stock }} in stock)</li>
-        }
-      </ul>
+      @for (v of product.value().variants; track v.id) {
+        <p class="row">
+          <span>{{ v.size }}, {{ v.colour }} ({{ v.stock }} in stock)</span>
+          <button [disabled]="v.stock < 1" (click)="add(v.id)">Add to cart</button>
+        </p>
+      }
+      <p role="status">{{ message() }}</p>
     } @else {
       <p>Loading...</p>
     }
   `,
 })
 export class ProductPage {
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private auth = inject(Auth);
   id = input.required<string>();
+  message = signal('');
   product = httpResource<ProductDetail>(() => `/api/v1/products/${this.id()}`);
+
+  add(variantId: string) {
+    if (!this.auth.current()) {
+      this.router.navigateByUrl('/login');
+      return;
+    }
+    this.http.post('/api/v1/cart/items', { variantId, quantity: 1 }).subscribe({
+      next: () => this.message.set('Added to your cart.'),
+      error: () => this.message.set('Not enough stock, or the limit of 10 is reached.'),
+    });
+  }
 }

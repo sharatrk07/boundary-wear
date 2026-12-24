@@ -8,3 +8,7 @@ input, select, button { font:inherit; color:var(--text); background:var(--surfac
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
 .card { background:var(--surface); border-radius:12px; padding:16px; border-top:3px solid var(--red); color:var(--text); }
 .muted { color:var(--muted); }
+.row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.spacer { flex:1; }
+.stack { display:flex; flex-direction:column; gap:10px; max-width:320px; }
+button { cursor:pointer; }
