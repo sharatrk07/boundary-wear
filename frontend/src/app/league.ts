@@ -16,6 +16,11 @@ export interface LeagueTeam {
   primary_colour: string;
   dark_colour: string;
   accent_colour: string;
+  second_colour: string;
+  trim_colour: string;
+  sleeve_colour: string;
+  collar_colour: string;
+  ink_colour: string;
   crest_path: string;
   players: LeaguePlayer[];
 }

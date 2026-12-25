@@ -19,7 +19,7 @@ import { SvgMarkup } from './teams';
     } @else {
       <ul class="cards">
         @for (c of cards(); track c.team.code; let i = $index) {
-          <li [style.--c]="c.team.primary_colour" [style.--d]="c.team.dark_colour" [style.--a]="c.team.accent_colour"
+          <li [style.--c]="c.team.primary_colour" [style.--d]="c.team.dark_colour" [style.--s]="c.team.second_colour" [style.--a]="c.team.accent_colour"
               [style.animation-delay.ms]="i * 80">
             <a [routerLink]="['/t20', c.team.code]">
               <svg class="crest" viewBox="-42 -42 84 84" aria-hidden="true"><path [attr.d]="c.team.crest_path"/></svg>
@@ -46,13 +46,13 @@ import { SvgMarkup } from './teams';
     .cards { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
     .cards li { animation: rise .6s cubic-bezier(.2, .8, .2, 1) both; }
     .cards a { height: 100%; position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; color: #fff;
-      background: linear-gradient(112deg, transparent 58%, var(--a) 58% 70%, transparent 70%), linear-gradient(170deg, var(--c), var(--d));
+      background: linear-gradient(112deg, transparent 58%, var(--a) 58% 70%, transparent 70%), linear-gradient(180deg, var(--c) 40%, var(--s));
       transition: transform .25s, box-shadow .25s; }
     .cards a::after { content: ''; position: absolute; inset: 0; transform: translateX(-120%); pointer-events: none;
       background: linear-gradient(105deg, transparent 35%, #ffffff40 50%, transparent 65%); }
     .cards a:hover, .cards a:focus-visible { color: #fff; transform: translateY(-8px); box-shadow: 0 18px 34px #151a2d55; }
     .cards a:hover::after, .cards a:focus-visible::after { transform: translateX(120%); transition: transform .7s; }
-    .crest { position: absolute; top: 12px; left: 12px; width: 46px; height: 46px; fill: var(--a); transition: transform .5s; }
+    .crest { position: absolute; top: 12px; left: 12px; width: 46px; height: 46px; fill: var(--a); stroke: var(--d); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; transition: transform .5s; }
     a:hover .crest { transform: rotate(360deg) scale(1.15); }
     .player { display: block; width: 100%; height: 260px; margin-top: 8px; transform-origin: 50% 100%; transition: transform .25s;
       animation: breathe 3.6s ease-in-out infinite; }

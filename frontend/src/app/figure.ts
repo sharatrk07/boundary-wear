@@ -154,29 +154,33 @@ function head(p: LeaguePlayer, o: Pose): string {
 }
 
 function jersey(team: LeagueTeam, o: Pose): string {
-  const base = o.away ? '#f6f3ff' : team.primary_colour;
-  const ink = o.away ? team.dark_colour : '#fff';
-  const a = team.accent_colour;
-  const lettering = Math.cos(o.turn) < 0
+  // Home shirts fade from the main colour into the second one; away shirts are white.
+  const base = o.away ? '#f6f3ff' : `url(#kit${o.id})`;
+  const fade = `<linearGradient id="kit${o.id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="${team.primary_colour}"/><stop offset=".95" stop-color="${team.second_colour}"/></linearGradient>`;
+  const ink = o.away ? team.dark_colour : team.ink_colour;
+  const a = team.trim_colour;
+  // A thin halo keeps names and numbers readable over every panel colour.
+  const halo = ink === '#ffffff' ? '#0009' : '#ffffffd9';
+  const lettering = `<g stroke="${halo}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">` + (Math.cos(o.turn) < 0
     ? `<text x="300" y="262" font-size="${o.name.length > 7 ? 27 : 34}" fill="${ink}">${o.name}</text>` +
       `<text x="300" y="368" font-size="104" fill="${ink}">${o.num}</text>`
     : `<g transform="translate(346 250) scale(.45)">${shape(team.crest_path, a, 7)}</g>` +
       `<text x="300" y="274" font-size="${Math.min(30, 148 / team.short_name.length).toFixed(1)}" fill="${ink}">${team.short_name}</text>` +
-      `<text x="300" y="402" font-size="48" fill="${ink}">${o.num}</text>`;
+      `<text x="300" y="402" font-size="48" fill="${ink}">${o.num}</text>`) + '</g>';
   return shape('M270 150H330L344 200Q300 218 256 200Z', 'var(--skin)') +
-    flat('M278 166Q300 192 322 166V184Q300 206 278 184Z', '#0000002e') + shape(TORSO, base, 4) +
+    flat('M278 166Q300 192 322 166V184Q300 206 278 184Z', '#0000002e') + fade + shape(TORSO, base, 4) +
     `<clipPath id="tc${o.id}"><path d="${TORSO}"/></clipPath><g clip-path="url(#tc${o.id})">` +
     flat('M236 440C214 370 270 380 254 318C304 356 300 410 282 446ZM330 446C318 392 362 372 344 326C396 356 404 408 380 446Z', a) +
     flat('M336 190Q384 300 340 450H400V190Z', '#0004') +
     flat('M214 216L250 206L238 262L214 262ZM386 216L350 206L362 262L386 262Z', a) + '</g>' +
-    line('M274 198Q300 230 326 198', a, 9) + lettering +
+    line('M274 198Q300 230 326 198', team.collar_colour, 9) + lettering +
     line('M230 262Q264 292 297 264M303 264Q336 292 370 262M300 270V404', '#0003', 5) +
     shape('M242 414Q300 434 358 414L360 436Q300 456 240 436Z', team.dark_colour);
 }
 
 export function figure(p: LeaguePlayer, team: LeagueTeam, o: Pose): string {
   const skin = p.skin_colour, a = team.accent_colour, dark = team.dark_colour;
-  const sleeve = o.away ? '#f6f3ff' : team.primary_colour;
+  const sleeve = o.away ? '#f6f3ff' : team.sleeve_colour;
   const cs = Math.cos(o.turn), sn = Math.sin(o.turn);
   const width = Math.hypot(cs, 0.55 * sn); // the body looks narrower side-on
   const hip: Pt = [300, o.hipY];
@@ -206,7 +210,7 @@ export function figure(p: LeaguePlayer, team: LeagueTeam, o: Pose): string {
     return solid([[bone(s, elbow, 37, 22), skin], [bone(elbow, hand, 27, 14), skin]]) +
       flat(bone(mix(s, elbow, 0.3), mix(elbow, hand, 0.8), 9, 3), '#0000001f') +
       solid([[bone(s, cuff, 40, 26), sleeve]]) +
-      line(`M${cuff[0] - nx} ${cuff[1] + ny}L${cuff[0] + nx} ${cuff[1] - ny}`, a, 7) +
+      line(`M${cuff[0] - nx} ${cuff[1] + ny}L${cuff[0] + nx} ${cuff[1] - ny}`, o.away ? team.trim_colour : a, 7) +
       `<g transform="translate(${hand[0]} ${hand[1]}) rotate(${angle}) scale(1.2)">` +
       shape('M-11 -6Q-14 14 -5 22Q8 27 12 12L13 -6Z', skin, 3) +
       shape('M10 0Q21 6 15 17Q9 15 9 8Z', skin, 2.4) +

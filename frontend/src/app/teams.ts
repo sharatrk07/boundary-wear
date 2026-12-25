@@ -67,7 +67,7 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
     .top a { padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid #d9dcea; font-weight: 700; box-shadow: 0 2px 6px #151a2d12; transition: transform .15s, box-shadow .15s; }
     .top a:hover { transform: translateY(-2px); box-shadow: 0 8px 16px #151a2d22; }
     .stage { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; border-radius: 22px; color: #fff;
-      background: radial-gradient(120% 90% at 30% 40%, var(--c), #0f0c1f 75%); }
+      background: radial-gradient(120% 90% at 30% 40%, color-mix(in srgb, var(--c) 55%, #14112a), #0f0c1f 75%); }
     .word { position: absolute; left: -10px; top: -10px; white-space: nowrap; color: transparent;
       -webkit-text-stroke: 2px #ffffff1f; font: 900 italic clamp(90px, 20vw, 220px)/1 Impact, sans-serif; }
     .art { flex: 1 1 360px; z-index: 1; min-height: 420px;
