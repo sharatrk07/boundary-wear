@@ -1,17 +1,17 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './auth';
 import { CATEGORY_LIST } from './models';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   template: `
-    <div class="offer">Ten city squads and six anime teams. All original designs.</div>
+    <div class="offer">New: the T20 League, ten city teams. Original designs.</div>
     <header>
       <a class="logo" routerLink="/">BOUNDARY <span>WEAR</span></a>
+      <a class="t20" routerLink="/t20" routerLinkActive="on">T20 League</a>
       <nav aria-label="Categories">
-        <a routerLink="/teams">Teams</a>
         @for (c of categories; track c.code) { <a routerLink="/shop" [queryParams]="{ category: c.code }">{{ c.name }}</a> }
       </nav>
       <form role="search" (submit)="$event.preventDefault(); search(q.value)">

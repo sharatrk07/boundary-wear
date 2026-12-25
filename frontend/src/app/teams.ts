@@ -23,15 +23,16 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
 @Component({
   selector: 'app-teams',
-  imports: [RouterLink, SvgMarkup],
+  imports: [RouterLink],
   template: `
     @if (league.error()) {
       <p role="alert">Could not load the teams. Please try again.</p>
     } @else if (team(); as t) {
-      <nav class="tabs" aria-label="Teams">
-        @for (x of teams(); track x.code) {
-          <a [routerLink]="['/teams', x.code]" [class.on]="x.code === t.code">{{ x.name }}</a>
-        }
+      <nav class="top" aria-label="T20 League teams">
+        <a routerLink="/t20">← All teams</a>
+        <span class="spacer"></span>
+        <a [routerLink]="['/t20', neighbour(-1).code]">‹ {{ neighbour(-1).name }}</a>
+        <a [routerLink]="['/t20', neighbour(1).code]">{{ neighbour(1).name }} ›</a>
       </nav>
       <section class="stage" [style.--c]="t.primary_colour" [style.--a]="t.accent_colour">
         <div class="word" aria-hidden="true">{{ (typed() || player().last_name).toUpperCase() }}</div>
@@ -41,35 +42,30 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
           <h1>{{ typed() || player().first_name }}<br>{{ typed() ? '#' + number() : player().last_name }}</h1>
           <p class="role">{{ player().role }} · #{{ number() }}</p>
           <div class="row">
-            <button type="button" [attr.aria-pressed]="!away()" (click)="away.set(false)">Home</button>
-            <button type="button" [attr.aria-pressed]="away()" (click)="away.set(true)">Away</button>
-            <button type="button" [attr.aria-pressed]="back()" (click)="toggleBack()">See the back</button>
+            <span class="seg" role="group" aria-label="Kit">
+              <button type="button" [attr.aria-pressed]="!away()" (click)="away.set(false)">Home kit</button>
+              <button type="button" [attr.aria-pressed]="away()" (click)="away.set(true)">Away kit</button>
+            </span>
+            <button type="button" [attr.aria-pressed]="back()" (click)="toggleBack()">⇄ See the back</button>
           </div>
           <div class="row">
             <input aria-label="Name on jersey" placeholder="Your name" maxlength="10" [value]="typed()"
                    (input)="setName($any($event.target))">
             <input class="num" aria-label="Number" inputmode="numeric" maxlength="2" [value]="number()"
                    (input)="setNumber($any($event.target))">
-            <button type="button" (click)="replay()">Replay entrance</button>
+            <button type="button" (click)="replay()">↻ Replay entrance</button>
           </div>
         </div>
       </section>
-      <div class="strip">
-        @for (p of t.players; track p.first_name; let i = $index) {
-          <button type="button" [attr.aria-pressed]="i === index()" (click)="index.set(i)">
-            <svg viewBox="232 18 136 184" aria-hidden="true" [appSvg]="thumbs()[i]"></svg>{{ p.first_name }}
-          </button>
-        }
-      </div>
     } @else {
       <p>Loading teams…</p>
     }
   `,
   styles: `
     :host { display: block; }
-    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
-    .tabs a { flex: none; padding: 8px 14px; border: 2px solid #d9dcea; border-radius: 10px; font-weight: 700; color: inherit; text-decoration: none; }
-    .tabs a.on { border-color: #3346c8; background: #3346c8; color: #fff; }
+    .top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .top a { padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid #d9dcea; font-weight: 700; box-shadow: 0 2px 6px #151a2d12; transition: transform .15s, box-shadow .15s; }
+    .top a:hover { transform: translateY(-2px); box-shadow: 0 8px 16px #151a2d22; }
     .stage { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; border-radius: 22px; color: #fff;
       background: radial-gradient(120% 90% at 30% 40%, var(--c), #0f0c1f 75%); }
     .word { position: absolute; left: -10px; top: -10px; white-space: nowrap; color: transparent;
@@ -82,15 +78,15 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
     h1 { margin: 0; font: 900 italic clamp(40px, 6vw, 72px)/.95 Impact, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
     .role { display: inline-block; background: var(--a); color: #1a1230; font-weight: 800; padding: 4px 12px; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .stage button, .stage input { font: inherit; color: #fff; background: #ffffff1a; border: 2px solid #ffffff40; border-radius: 10px; padding: 9px 12px; }
-    .stage button { cursor: pointer; }
-    .stage button[aria-pressed=true] { background: var(--a); border-color: var(--a); color: #1a1230; font-weight: 700; }
+    .stage button, .stage input { font: inherit; color: #fff; background: #ffffff17; border: 1px solid #ffffff45; border-radius: 999px; padding: 11px 18px; }
+    .stage button { cursor: pointer; font-weight: 700; transition: transform .15s, background .2s, box-shadow .2s; }
+    .stage button:hover { transform: translateY(-2px); background: #ffffff30; }
+    .stage button:focus-visible, .stage input:focus-visible { outline: 3px solid var(--a); outline-offset: 2px; }
+    .stage button[aria-pressed=true] { background: var(--a); border-color: var(--a); color: #1a1230; box-shadow: 0 6px 18px #0006; }
+    .seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #00000040; }
+    .stage .seg button { border-color: transparent; padding: 8px 16px; }
     .stage input { flex: 1; min-width: 120px; text-transform: uppercase; }
     .stage input.num { flex: none; min-width: 0; width: 70px; }
-    .strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
-    .strip button { cursor: pointer; padding: 6px 2px; border: 2px solid #d9dcea; border-radius: 12px; background: #fff; font: inherit; }
-    .strip button[aria-pressed=true] { border-color: #3346c8; background: #e8ebfb; font-weight: 700; }
-    .strip svg { display: block; width: 100%; height: 86px; }
   `,
 })
 export class Teams {
@@ -100,17 +96,11 @@ export class Teams {
   readonly teams = computed(() => (this.league.hasValue() ? this.league.value() : []));
   readonly team = computed(() => this.teams().find(t => t.code === this.code()) ?? this.teams()[0]);
 
-  readonly index = linkedSignal({ source: () => this.team()?.code, computation: () => 0 });
-  readonly player = computed(() => this.team()!.players[this.index()]);
+  readonly player = computed(() => this.team()!.players[0]);
   readonly typed = linkedSignal({ source: () => this.player(), computation: () => '' });
   readonly number = linkedSignal(() => String(this.player().shirt_number));
   readonly back = linkedSignal({ source: () => this.player(), computation: () => false });
   readonly away = signal(false);
-
-  readonly thumbs = computed(() => {
-    const t = this.team()!;
-    return t.players.map((p, i) => figure(p, t, { ...STANDING, id: `t${t.code}${i}` }));
-  });
 
   private readonly art = viewChild<ElementRef<HTMLElement>>('art');
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,6 +126,12 @@ export class Teams {
     };
     this.request = requestAnimationFrame(loop);
     inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.request));
+  }
+
+  /** The team before (-1) or after (1) this one, wrapping round. */
+  neighbour(step: number) {
+    const all = this.teams();
+    return all[(all.indexOf(this.team()!) + step + all.length) % all.length];
   }
 
   setName(box: HTMLInputElement) {

@@ -22,11 +22,11 @@ class LeagueTest {
     LeagueController league;
 
     @Test
-    void returnsTenTeamsOfFivePlayersInOrder() {
+    void returnsTenTeamsWithOnePlayerEach() {
         var teams = league.league();
 
         assertThat(teams).hasSize(10);
         assertThat(teams.getFirst().get("name")).isEqualTo("Bengaluru Blaze");
-        assertThat(teams).allSatisfy(t -> assertThat((List<?>) t.get("players")).hasSize(5));
+        assertThat(teams).allSatisfy(t -> assertThat((List<?>) t.get("players")).hasSize(1));
     }
 }
