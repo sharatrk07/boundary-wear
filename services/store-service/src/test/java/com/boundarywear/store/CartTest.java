@@ -38,12 +38,12 @@ class CartTest {
         var bob = newUser("bob@example.com");
         UUID variant = jdbc.sql("SELECT id FROM product_variants WHERE stock >= 10 LIMIT 1").query(UUID.class).single();
 
-        carts.add(alice, new CartController.Add(variant, 2));
-        var cart = carts.add(alice, new CartController.Add(variant, 3));
+        carts.add(alice, new CartController.Add(variant, 2, null, null));
+        var cart = carts.add(alice, new CartController.Add(variant, 3, null, null));
         assertThat(cart.items()).hasSize(1);
         assertThat(cart.items().getFirst().get("quantity")).isEqualTo(5);
 
-        assertThatThrownBy(() -> carts.add(alice, new CartController.Add(variant, 6)))
+        assertThatThrownBy(() -> carts.add(alice, new CartController.Add(variant, 6, null, null)))
             .isInstanceOf(ResponseStatusException.class);
 
         var item = (UUID) cart.items().getFirst().get("id");

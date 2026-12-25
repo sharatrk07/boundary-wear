@@ -33,7 +33,7 @@ class ProductController {
 
     @GetMapping
     ProductPage list(Filter f) {
-        var where = new StringBuilder(" WHERE p.active");
+        var where = new StringBuilder(" WHERE p.active AND p.league_team_code IS NULL");
         Map<String, Object> params = new HashMap<>();
         add(where, params, " AND p.category_code = :category", "category", f.category());
         add(where, params, " AND p.team_code = :team", "team", f.team());

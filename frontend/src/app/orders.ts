@@ -8,7 +8,7 @@ interface Order {
   status: string;
   total_paise: number;
   expires_at: string | null;
-  items: { id: string; name: string; size: string; quantity: number; unit_price_paise: number }[];
+  items: { id: string; name: string; size: string; custom_name: string | null; custom_number: string | null; quantity: number; unit_price_paise: number }[];
 }
 
 @Component({
@@ -41,7 +41,7 @@ export class Orders {
       <h1>Order {{ order.value().id }}</h1>
       <p>Status: <strong>{{ order.value().status }}</strong></p>
       @for (i of order.value().items; track i.id) {
-        <p>{{ i.quantity }} x {{ i.name }} ({{ i.size }})</p>
+        <p>{{ i.quantity }} x {{ i.name }} ({{ i.size }}{{ i.custom_name ? ', ' + i.custom_name + ' ' + i.custom_number : '' }})</p>
       }
       <h2>{{ order.value().total_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</h2>
       @if (order.value().status === 'PENDING_PAYMENT') {

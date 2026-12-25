@@ -23,4 +23,5 @@ export interface LeagueTeam {
   ink_colour: string;
   crest_path: string;
   players: LeaguePlayer[];
+  sizes: { id: string; size: string; stock: number; price_paise: number }[];
 }

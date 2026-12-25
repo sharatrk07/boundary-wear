@@ -17,14 +17,22 @@ class LeagueController {
         this.jdbc = jdbc;
     }
 
-    /** Every team with its squad, using two queries rather than one per team. */
+    /** Every team with its player and jersey, using three queries rather than several per team. */
     @GetMapping
     List<Map<String, Object>> league() {
         var squads = jdbc.sql("SELECT * FROM league_players ORDER BY team_code, position")
             .query().listOfRows().stream()
             .collect(Collectors.groupingBy(p -> (String) p.get("team_code")));
+        var sizes = jdbc.sql("""
+                SELECT p.league_team_code, p.price_paise, v.id, v.size, v.stock
+                FROM products p JOIN product_variants v ON v.product_id = p.id
+                WHERE p.league_team_code IS NOT NULL AND p.active
+                ORDER BY array_position(ARRAY['S','M','L','XL','XXL'], v.size)""")
+            .query().listOfRows().stream()
+            .collect(Collectors.groupingBy(v -> (String) v.get("league_team_code")));
         var teams = jdbc.sql("SELECT * FROM league_teams ORDER BY position").query().listOfRows();
         teams.forEach(t -> t.put("players", squads.getOrDefault((String) t.get("code"), List.of())));
+        teams.forEach(t -> t.put("sizes", sizes.getOrDefault((String) t.get("code"), List.of())));
         return teams;
     }
 }

@@ -13,14 +13,13 @@ export interface Pose {
   swing: number;         // arm swing while stepping
   smile: boolean;
   blink: boolean;
-  away: boolean;
   name: string;          // already escaped
   num: string;
 }
 
 export const STANDING: Pose = {
   id: 'p', turn: 0, fold: 1, hipY: 428, lean: 0, leftFootY: 808, rightFootY: 808,
-  swing: 0, smile: false, blink: false, away: false, name: '', num: '',
+  swing: 0, smile: false, blink: false, name: '', num: '',
 };
 
 type Pt = [number, number];
@@ -154,10 +153,10 @@ function head(p: LeaguePlayer, o: Pose): string {
 }
 
 function jersey(team: LeagueTeam, o: Pose): string {
-  // Home shirts fade from the main colour into the second one; away shirts are white.
-  const base = o.away ? '#f6f3ff' : `url(#kit${o.id})`;
+  // The shirt fades from the main colour into the second one.
+  const base = `url(#kit${o.id})`;
   const fade = `<linearGradient id="kit${o.id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="${team.primary_colour}"/><stop offset=".95" stop-color="${team.second_colour}"/></linearGradient>`;
-  const ink = o.away ? team.dark_colour : team.ink_colour;
+  const ink = team.ink_colour;
   const a = team.trim_colour;
   // A thin halo keeps names and numbers readable over every panel colour.
   const halo = ink === '#ffffff' ? '#0009' : '#ffffffd9';
@@ -180,7 +179,7 @@ function jersey(team: LeagueTeam, o: Pose): string {
 
 export function figure(p: LeaguePlayer, team: LeagueTeam, o: Pose): string {
   const skin = p.skin_colour, a = team.accent_colour, dark = team.dark_colour;
-  const sleeve = o.away ? '#f6f3ff' : team.sleeve_colour;
+  const sleeve = team.sleeve_colour;
   const cs = Math.cos(o.turn), sn = Math.sin(o.turn);
   const width = Math.hypot(cs, 0.55 * sn); // the body looks narrower side-on
   const hip: Pt = [300, o.hipY];
@@ -210,7 +209,7 @@ export function figure(p: LeaguePlayer, team: LeagueTeam, o: Pose): string {
     return solid([[bone(s, elbow, 37, 22), skin], [bone(elbow, hand, 27, 14), skin]]) +
       flat(bone(mix(s, elbow, 0.3), mix(elbow, hand, 0.8), 9, 3), '#0000001f') +
       solid([[bone(s, cuff, 40, 26), sleeve]]) +
-      line(`M${cuff[0] - nx} ${cuff[1] + ny}L${cuff[0] + nx} ${cuff[1] - ny}`, o.away ? team.trim_colour : a, 7) +
+      line(`M${cuff[0] - nx} ${cuff[1] + ny}L${cuff[0] + nx} ${cuff[1] - ny}`, a, 7) +
       `<g transform="translate(${hand[0]} ${hand[1]}) rotate(${angle}) scale(1.2)">` +
       shape('M-11 -6Q-14 14 -5 22Q8 27 12 12L13 -6Z', skin, 3) +
       shape('M10 0Q21 6 15 17Q9 15 9 8Z', skin, 2.4) +

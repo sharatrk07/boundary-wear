@@ -38,7 +38,7 @@ class CheckoutTest {
 
     private Buyer buyer(String email, UUID variant) {
         Jwt jwt = decoder.decode(auth.register(new AuthController.Register(email, "password123", "Test")).token());
-        carts.add(jwt, new CartController.Add(variant, 1));
+        carts.add(jwt, new CartController.Add(variant, 1, null, null));
         var address = addresses.add(jwt, new AddressController.NewAddress("1 Test Road", null, "Bengaluru", "Karnataka", "560001"));
         return new Buyer(UUID.fromString(jwt.getSubject()), address.get("id"));
     }

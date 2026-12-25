@@ -1,9 +1,11 @@
-import { httpResource } from '@angular/common/http';
+import { CurrencyPipe } from '@angular/common';
+import { HttpClient, httpResource } from '@angular/common/http';
 import {
   Component, DestroyRef, Directive, ElementRef, afterRenderEffect, computed, effect, inject, input,
   linkedSignal, signal, untracked, viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Auth } from './auth';
 import { Pose, STANDING, figure } from './figure';
 import { LeagueTeam } from './league';
 
@@ -23,7 +25,7 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
 @Component({
   selector: 'app-teams',
-  imports: [RouterLink],
+  imports: [CurrencyPipe, RouterLink],
   template: `
     @if (league.error()) {
       <p role="alert">Could not load the teams. Please try again.</p>
@@ -42,10 +44,6 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
           <h1>{{ typed() || player().first_name }}<br>{{ typed() ? '#' + number() : player().last_name }}</h1>
           <p class="role">{{ player().role }} · #{{ number() }}</p>
           <div class="row">
-            <span class="seg" role="group" aria-label="Kit">
-              <button type="button" [attr.aria-pressed]="!away()" (click)="away.set(false)">Home kit</button>
-              <button type="button" [attr.aria-pressed]="away()" (click)="away.set(true)">Away kit</button>
-            </span>
             <button type="button" [attr.aria-pressed]="back()" (click)="toggleBack()">⇄ See the back</button>
           </div>
           <div class="row">
@@ -54,6 +52,19 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
             <input class="num" aria-label="Number" inputmode="numeric" maxlength="2" [value]="number()"
                    (input)="setNumber($any($event.target))">
             <button type="button" (click)="replay()">↻ Replay entrance</button>
+          </div>
+          <div class="buy">
+            <p class="price">{{ t.sizes[0]?.price_paise! / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}
+              <small>Prints {{ printName() }} {{ number() }}</small></p>
+            <div class="row" role="group" aria-label="Size">
+              @for (s of t.sizes; track s.id) {
+                <button type="button" [attr.aria-pressed]="size() === s.id" [disabled]="s.stock < 1" (click)="choose(s.id)">{{ s.size }}</button>
+              }
+            </div>
+            <div class="row">
+              <button type="button" class="add" (click)="addToCart()">Add to cart</button>
+              <span role="status">{{ message() }} @if (added()) { <a routerLink="/cart">View cart →</a> }</span>
+            </div>
           </div>
         </div>
       </section>
@@ -77,14 +88,19 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
     .kicker { letter-spacing: 3px; text-transform: uppercase; font-weight: 700; color: var(--a); }
     h1 { margin: 0; font: 900 italic clamp(40px, 6vw, 72px)/.95 Impact, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
     .role { display: inline-block; background: var(--a); color: #1a1230; font-weight: 800; padding: 4px 12px; }
+    .buy { margin-top: 18px; padding-top: 14px; border-top: 1px solid #ffffff30; }
+    .price { margin: 0; font-size: 1.8rem; font-weight: 800; }
+    .price small { display: block; font-size: .8rem; font-weight: 600; letter-spacing: 1px; color: var(--a); }
+    .stage button:disabled { opacity: .35; }
+    .stage button.add, .stage button.add:hover { background: var(--a); border-color: var(--a); color: #1a1230; padding: 13px 34px; }
+    .buy [role=status] { align-self: center; }
+    .buy [role=status] a { color: var(--a); font-weight: 700; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .stage button, .stage input { font: inherit; color: #fff; background: #ffffff17; border: 1px solid #ffffff45; border-radius: 999px; padding: 11px 18px; }
     .stage button { cursor: pointer; font-weight: 700; transition: transform .15s, background .2s, box-shadow .2s; }
     .stage button:hover { transform: translateY(-2px); background: #ffffff30; }
     .stage button:focus-visible, .stage input:focus-visible { outline: 3px solid var(--a); outline-offset: 2px; }
     .stage button[aria-pressed=true] { background: var(--a); border-color: var(--a); color: #1a1230; box-shadow: 0 6px 18px #0006; }
-    .seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #00000040; }
-    .stage .seg button { border-color: transparent; padding: 8px 16px; }
     .stage input { flex: 1; min-width: 120px; text-transform: uppercase; }
     .stage input.num { flex: none; min-width: 0; width: 70px; }
   `,
@@ -92,6 +108,9 @@ const ease = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export class Teams {
   /** Team code from the route, for example /teams/tide. */
   readonly code = input<string>();
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly auth = inject(Auth);
   readonly league = httpResource<LeagueTeam[]>(() => '/api/v1/league');
   readonly teams = computed(() => (this.league.hasValue() ? this.league.value() : []));
   readonly team = computed(() => this.teams().find(t => t.code === this.code()) ?? this.teams()[0]);
@@ -100,7 +119,12 @@ export class Teams {
   readonly typed = linkedSignal({ source: () => this.player(), computation: () => '' });
   readonly number = linkedSignal(() => String(this.player().shirt_number));
   readonly back = linkedSignal({ source: () => this.player(), computation: () => false });
-  readonly away = signal(false);
+
+  readonly size = linkedSignal({ source: () => this.team()?.code, computation: () => '' });
+  readonly added = linkedSignal({ source: () => this.player(), computation: () => false });
+  readonly message = linkedSignal({ source: () => this.player(), computation: () => '' });
+  /** What goes on the back: the buyer's own name, or the player's. */
+  readonly printName = computed(() => (this.typed().trim() || this.player().first_name).toUpperCase().slice(0, 10));
 
   private readonly art = viewChild<ElementRef<HTMLElement>>('art');
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -117,7 +141,7 @@ export class Teams {
     });
     afterRenderEffect(() => {
       if (!this.art()) return;
-      this.typed(); this.number(); this.back(); this.away(); this.player();
+      this.typed(); this.number(); this.back(); this.player();
       untracked(() => this.draw(true));
     });
     const loop = () => {
@@ -145,6 +169,31 @@ export class Teams {
     box.value = box.value.replace(/\D/g, '');
     this.number.set(box.value);
     this.showBack();
+  }
+
+  choose(id: string) {
+    this.size.set(id);
+    this.message.set('');
+  }
+
+  addToCart() {
+    this.added.set(false);
+    if (!this.size() || !this.number()) {
+      this.message.set(this.size() ? 'Enter a number.' : 'Select a size first.');
+      return;
+    }
+    if (!this.auth.current()) {
+      this.router.navigateByUrl('/login');
+      return;
+    }
+    const item = { variantId: this.size(), quantity: 1, name: this.printName(), number: Number(this.number()) };
+    this.http.post('/api/v1/cart/items', item).subscribe({
+      next: () => {
+        this.message.set('Added to your cart.');
+        this.added.set(true);
+      },
+      error: () => this.message.set('Could not add it. Stock may be low, or the limit of 10 is reached.'),
+    });
   }
 
   toggleBack() {
@@ -190,8 +239,7 @@ export class Teams {
       swing: (second - first) * 16,
       smile: done && !back,
       blink,
-      away: this.away(),
-      name: (this.typed().trim() || player.first_name).toUpperCase(),
+      name: this.printName(),
       num: this.number(),
     };
     host.innerHTML = `<svg viewBox="48 12 504 866" role="img" aria-label="${player.first_name} ${player.last_name}">` +

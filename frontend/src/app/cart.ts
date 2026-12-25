@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Auth } from './auth';
 
 interface CartData {
-  items: { id: string; name: string; size: string; colour: string; quantity: number; price_paise: number }[];
+  items: { id: string; name: string; size: string; custom_name: string | null; custom_number: string | null; colour: string; quantity: number; price_paise: number }[];
   totalPaise: number;
 }
 
@@ -21,7 +21,7 @@ interface CartData {
     } @else if (cart.hasValue()) {
       @for (i of cart.value().items; track i.id) {
         <p class="row">
-          <span>{{ i.name }} ({{ i.size }}, {{ i.colour }})</span>
+          <span>{{ i.name }} ({{ i.size }}, {{ i.custom_name ? i.custom_name + ' ' + i.custom_number : i.colour }})</span>
           <button aria-label="Decrease" [disabled]="i.quantity <= 1" (click)="change(i.id, i.quantity - 1)">-</button>
           <span>{{ i.quantity }}</span>
           <button aria-label="Increase" (click)="change(i.id, i.quantity + 1)">+</button>
