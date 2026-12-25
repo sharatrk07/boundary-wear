@@ -7,10 +7,11 @@ import { CATEGORY_LIST } from './models';
   selector: 'app-root',
   imports: [RouterLink, RouterOutlet],
   template: `
-    <div class="offer">Six teams. Original anime-style designs.</div>
+    <div class="offer">Ten city squads and six anime teams. All original designs.</div>
     <header>
       <a class="logo" routerLink="/">BOUNDARY <span>WEAR</span></a>
       <nav aria-label="Categories">
+        <a routerLink="/teams">Teams</a>
         @for (c of categories; track c.code) { <a routerLink="/shop" [queryParams]="{ category: c.code }">{{ c.name }}</a> }
       </nav>
       <form role="search" (submit)="$event.preventDefault(); search(q.value)">
