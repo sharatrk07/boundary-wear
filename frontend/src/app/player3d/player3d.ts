@@ -17,13 +17,15 @@ export interface Kit {
   primary: string; second: string; dark: string; trim: string; sleeve: string;
   collar: string; ink: string; accent: string; skin: string; hair: string; eye: string;
   shortName: string; crestPath: string;
+  /** Set for the anime store: cel shading, ink outline, a tidy cut and the product's own jersey art. */
+  anime?: { hair: Hair; front: HTMLImageElement; back: HTMLImageElement };
 }
 
 const PARS = /* glsl */ `
 varying vec3 vRest; varying vec3 vInfo; varying float vFacing;
 uniform vec3 cPrimary, cSecond, cDark, cTrim, cSleeve, cCollar, cAccent, cSkin, cHair;
 uniform sampler2D uBack, uFront;
-uniform vec3 uMouth; uniform float uEyeY, uEyeX, uWaist, uAnkle, uNeckY, uNeckZ, uWide, uFoot, uBeard, uTache, uGoatee, uBrow, uFaceZ, uFaceY0, uFaceY1;
+uniform vec3 uMouth; uniform float uEyeY, uEyeX, uWaist, uAnkle, uNeckY, uNeckZ, uWide, uFoot, uBeard, uTache, uGoatee, uBrow, uFaceZ, uFaceY0, uFaceY1, uPhoto;
 uniform sampler2D uFace;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float noise(vec3 p) {
@@ -39,7 +41,7 @@ const PAINT = /* glsl */ `
   vec3 p = vRest; float ax = abs(p.x), arm = vInfo.x;
   float collarY = uNeckY + .08 + clamp((uNeckZ + .25 - p.z) * .45, 0., .45);
   // skin, with a little unevenness so it does not look like plastic
-  vec3 col = cSkin * (.97 + .06 * noise(p * 6.));
+  vec3 col = cSkin * mix(1., .97 + .06 * noise(p * 6.), uPhoto);
   float rough = .55;
   if (vInfo.z > .5) {
     if (arm < .66) { col = cSleeve; rough = .8; if (arm > .57) col = cTrim; }
@@ -53,7 +55,7 @@ const PAINT = /* glsl */ `
     col = mix(cSecond, cPrimary, smoothstep(.15, .75, t)); rough = .8;
     float side = ax / uWide - (1.02 + .16 * (p.y - uWaist));
     if (side > 0. && p.y < uNeckY - 1.67) col = cTrim;
-    col *= .97 + .06 * noise(p * 22.);
+    col *= mix(1., .97 + .06 * noise(p * 22.), uPhoto);
     vec2 uv = vec2(.5 + p.x * (vFacing < 0. ? -1. : 1.) / (3.2 * uWide), (p.y - uNeckY + 4.07) / 3.6);
     if (abs(vFacing) > .25 && uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
       vec4 print = vFacing < 0. ? texture2D(uBack, uv) : texture2D(uFront, uv);
@@ -65,7 +67,7 @@ const PAINT = /* glsl */ `
     // photographed skin, unwrapped round the head and tinted to this player's tone
     vec2 faceUv = vec2(atan(p.x, p.z - uFaceZ) / 6.2831853 + .5, (p.y - uFaceY0) / (uFaceY1 - uFaceY0));
     vec3 photo = pow(texture2D(uFace, faceUv).rgb * 2., vec3(2.));
-    col = mix(col, cSkin * photo, smoothstep(uNeckY + .05, uNeckY + .55, p.y));
+    col = mix(col, cSkin * photo, uPhoto * smoothstep(uNeckY + .05, uNeckY + .55, p.y));
     float hairline = uEyeY + .7 - .22 * ax * ax;
     float root = smoothstep(hairline - .14, hairline + .05, p.y + .05 * (noise(p * 18.) - .5)) * smoothstep(.3, .8, p.z);
     col = mix(col, cHair, root * .75);
@@ -75,16 +77,16 @@ const PAINT = /* glsl */ `
     float half_ = mix(.062, .016, smoothstep(.2, 1., bt)) * uBrow;
     float browMask = (1. - smoothstep(.45, 1.35, abs(p.y - arch) / half_)) * smoothstep(-.06, .14, bt) * (1. - smoothstep(.86, 1.05, bt)) * step(.9, p.z);
     float strand = noise(vec3((ax - (p.y - arch) * 1.6) * 60., (p.y + ax * .4) * 16., 0.));
-    col = mix(col, cHair * .8, browMask * (.55 + .45 * smoothstep(.25, .65, strand)));
+    col = mix(col, cHair * .65, browMask * mix(1., .55 + .45 * smoothstep(.25, .65, strand), uPhoto));
     // lids: a soft crease above each eye and a fine line along the lashes
     float ex = (ax - uEyeX) / .24;
     float crease = band(p.y, uEyeY + .13 - .06 * ex * ex, uEyeY + .16 - .06 * ex * ex, .02);
     float lash = band(p.y, uEyeY + .065 - .07 * ex * ex, uEyeY + .1 - .07 * ex * ex, .012);
     float nearEye = (1. - smoothstep(.75, 1.15, abs(ex))) * step(.9, p.z);
-    col = mix(col, col * vec3(.66, .5, .46), crease * nearEye * .3);
-    col = mix(col, cHair * .5, lash * nearEye * .7);
+    col = mix(col, col * vec3(.66, .5, .46), crease * nearEye * .3 * uPhoto);
+    col = mix(col, mix(vec3(.01), cHair * .5, uPhoto), lash * nearEye * mix(1., .7, uPhoto));
     float lip = smoothstep(.42, .7, vInfo.y) * step(1.2, p.z) * band(p.y, uMouth.y - .17, uMouth.y + .13, .03);
-    col = mix(col, col * vec3(.92, .72, .74), lip * .5);
+    col = mix(col, col * vec3(.92, .72, .74), lip * mix(.35, .5, uPhoto));
     float below = 1. - smoothstep(uMouth.y - .16, uMouth.y - .02, p.y);
     float cheek = smoothstep(.34, .62, ax) * (1. - smoothstep(uMouth.y, uMouth.y + .28, p.y));
     float beard = max(below, cheek) * smoothstep(.35, .8, p.z) * smoothstep(uNeckY - .05, uNeckY + .35, p.y);
@@ -144,6 +146,22 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   const joints = new Uint8Array(bytes(n * 4));
   const blink = millis(n * 3);
   const index = new Uint16Array(bytes(meta.tris * 6));
+  // Anime eyes: open up the face around each eye, lids, lashes and blink together.
+  const grow = kit.anime ? .42 : 0;
+  const widen = (pos: ArrayLike<number> & { [i: number]: number }, move: ArrayLike<number> & { [i: number]: number }) => {
+    if (!grow) return;
+    for (let i = 0; i < pos.length; i += 3) for (const [ex, ey, ez] of meta.eyes) {
+      const dx = pos[i] - ex, dy = pos[i + 1] - ey;
+      if (pos[i + 2] < ez - .1) continue;
+      const w = 1 - THREE.MathUtils.smoothstep(Math.hypot(dx * .8, dy), meta.eyeR * 1.3, meta.eyeR * 3.6);
+      if (!w) continue;
+      pos[i] += dx * grow * w * .6;
+      pos[i + 1] += dy * grow * w;
+      move[i] *= 1 + grow * w * .6;
+      move[i + 1] *= 1 + grow * w;
+    }
+  };
+  widen(position, blink);
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -155,6 +173,18 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   geometry.morphAttributes['position'] = [new THREE.BufferAttribute(blink, 3)];
   geometry.morphTargetsRelative = true;
 
+  const anime = kit.anime;
+  const style = anime ? { hair: anime.hair, beard: 0, tache: 0, goatee: 0, brow: 1.15 } : meta.style;
+  // a soft two-tone ramp: flat, clean light like a drawn character, with no hard patches
+  const ramp = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 196, 196, 196, 255, 244, 244, 244, 255, 255, 255, 255, 255]), 4, 1);
+  ramp.magFilter = ramp.minFilter = THREE.LinearFilter;
+  ramp.needsUpdate = true;
+  /** Puts the torso part of a product picture (400 x 400) onto the print area. */
+  const artwork = (g: CanvasRenderingContext2D, image: HTMLImageElement) => {
+    const kx = 512 / 168, ky = 512 / 236;
+    g.drawImage(image, -116 * kx, -98 * ky, 400 * kx, 400 * ky);
+  };
+
   const name = { text: '', num: '' };
   const lettering = (g: CanvasRenderingContext2D, text: string, y: number, size: number) => {
     g.font = `700 ${size}px Impact, 'Arial Narrow', 'Arial Black', sans-serif`;
@@ -165,10 +195,12 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     g.fillText(text, 256, y, 400);
   };
   const back = printTexture(g => {
+    if (anime) return artwork(g, anime.back);
     lettering(g, name.text, 130, name.text.length > 7 ? 60 : 76);
     lettering(g, name.num, 335, 210);
   });
   const front = printTexture(g => {
+    if (anime) return artwork(g, anime.front);
     lettering(g, kit.shortName, 198, 64);
     g.save();
     g.translate(-106, 0);
@@ -192,11 +224,11 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     cHair: colour(kit.hair), uBack: { value: back.texture }, uFront: { value: front.texture },
     uMouth: { value: new THREE.Vector3(...meta.mouth) }, uEyeY: { value: eyeY }, uEyeX: { value: meta.eyes[0][0] },
     uWide: { value: Math.abs(meta.bones.find(b => b.name === 'uarmL')!.pos[0]) / 2.09 },
-    uFoot: { value: Math.abs(meta.feet[0].x) }, uBeard: { value: meta.style.beard }, uTache: { value: meta.style.tache },
-    uGoatee: { value: meta.style.goatee }, uBrow: { value: meta.style.brow }, uFace: { value: faceTexture(meta.face.map) },
+    uFoot: { value: Math.abs(meta.feet[0].x) }, uBeard: { value: style.beard }, uTache: { value: style.tache },
+    uGoatee: { value: style.goatee }, uBrow: { value: style.brow }, uPhoto: { value: anime ? 0 : 1 }, uFace: { value: faceTexture(meta.face.map) },
     uFaceZ: { value: meta.face.z }, uFaceY0: { value: meta.face.y0 }, uFaceY1: { value: meta.face.y1 }, uWaist: { value: meta.waist }, uAnkle: { value: meta.ankle }, uNeckY: { value: meta.neck[1] }, uNeckZ: { value: meta.neck[2] },
   };
-  const skin = new THREE.MeshStandardMaterial({ roughness: .6 });
+  const skin = anime ? new THREE.MeshToonMaterial({ gradientMap: ramp }) : new THREE.MeshStandardMaterial({ roughness: .6 });
   skin.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -223,6 +255,19 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   object.add(mesh);
+  if (anime) {
+    // ink outline: the same body again, slightly swollen and seen from the inside
+    const ink = new THREE.MeshBasicMaterial({ color: '#140f24', side: THREE.BackSide });
+    ink.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
+        `#include <begin_vertex>\nbool face = position.y > ${meta.neck[1].toFixed(2)} + .5;\ntransformed += normal * (face ? 0. : .019);`);
+    };
+    const outline = new THREE.SkinnedMesh(geometry, ink);
+    outline.bind(mesh.skeleton, mesh.bindMatrix);
+    outline.frustumCulled = false;
+    outline.morphTargetInfluences = mesh.morphTargetInfluences;
+    object.add(outline);
+  }
 
   const bone = (id: string) => bones[meta.bones.findIndex(b => b.name === id)];
   const rest = (id: string) => new THREE.Vector3(...(meta.bones.find(b => b.name === id)!.pos as [number, number, number]));
@@ -246,7 +291,7 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     const top = smooth(eyeY + .5, meta.height, y), quiff = top * smooth(.1, 1.1, z);
     const sides = .016 + .024 * smooth(eyeY, eyeY + .6, y);
     lift[i] = depth < 0 ? -.03 : sides * smooth(0, .15, depth) + (top * .09 + quiff * .05) * smooth(0, .5, depth);
-    if (depth > 0) lift[i] *= CUTS[meta.style.hair].cap;
+    if (depth > 0) lift[i] *= CUTS[style.hair].cap;
     hairPos.push(x + normal.getX(i) * lift[i], y + normal.getY(i) * lift[i] + quiff * .04 * smooth(0, .3, depth),
       z + normal.getZ(i) * lift[i]);
   }
@@ -259,26 +304,28 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   hairGeometry.setAttribute('position', new THREE.Float32BufferAttribute(hairPos, 3));
   hairGeometry.setIndex(hairIndex);
   hairGeometry.computeVertexNormals();
-  const hairMaterial = new THREE.MeshStandardMaterial({ color: kit.hair, roughness: .65 });
+  const hairMaterial = anime ? new THREE.MeshToonMaterial({ color: kit.hair, gradientMap: ramp })
+    : new THREE.MeshStandardMaterial({ color: kit.hair, roughness: .65 });
   hairMaterial.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float strand = fract(sin(floor((vRest.x + .35 * sin(vRest.z * 3.)) * 34.) * 91.7) * 4375.5);
-        diffuseColor.rgb *= .7 + .9 * strand * strand;`);
+        diffuseColor.rgb *= ${anime ? '1.' : '.7 + .9 * strand * strand'};`);
   };
   const hair = new THREE.Mesh(hairGeometry, hairMaterial);
   hair.position.copy(headAt).negate();
   head.add(hair);
   const locks = new THREE.Mesh(
-    makeLocks(hairPos, hairIndex, i => scalp(i), meta.height, eyeY, CUTS[meta.style.hair]),
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .68, side: THREE.DoubleSide }));
+    makeLocks(hairPos, hairIndex, i => scalp(i), meta.height, eyeY, anime ? groomed(CUTS[style.hair]) : CUTS[style.hair], anime ? kit.hair : undefined),
+    anime ? new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .68, side: THREE.DoubleSide }));
   locks.position.copy(hair.position);
   locks.castShadow = true;
   head.add(locks);
 
-  if (meta.style.hair === 'bun') {
+  if (style.hair === 'bun') {
     const knot = new THREE.Mesh(new THREE.SphereGeometry(.44, 24, 16), hairMaterial);
     knot.scale.set(1.1, .85, 1);
     knot.position.set(0, meta.height + .3, -.1).sub(headAt);
@@ -287,7 +334,9 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   }
 
   // Face details that come with the base model: teeth and eyelashes.
-  const part = (p: Part, material: THREE.Material) => {
+  const part = (source: Part, material: THREE.Material) => {
+    const p = { pos: [...source.pos], blink: [...source.blink], index: source.index };
+    widen(p.pos, p.blink);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3));
     g.morphAttributes['position'] = [new THREE.Float32BufferAttribute(p.blink, 3)];
@@ -300,8 +349,10 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     return m;
   };
   const enamel = new THREE.MeshStandardMaterial({ color: '#f2ede4', roughness: .3, side: THREE.DoubleSide });
-  part(meta.teethUp, enamel).position.add(new THREE.Vector3(0, -.02, .055));
-  part(meta.teethLow, enamel).position.add(new THREE.Vector3(0, 0, .035));
+  if (!anime) {
+    part(meta.teethUp, enamel).position.add(new THREE.Vector3(0, -.02, .055));
+    part(meta.teethLow, enamel).position.add(new THREE.Vector3(0, 0, .035));
+  }
   const upperOnly: number[] = [];
   for (let t = 0; t < meta.lashes.index.length; t += 3) {
     const tri = meta.lashes.index.slice(t, t + 3);
@@ -326,13 +377,14 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   for (const at of meta.eyes) {
     const eye = new THREE.Mesh(ball, white);
     eye.position.set(at[0], at[1], at[2]).sub(headAt);
-    for (const [size, material, lift] of [[.62, iris, .002], [.3, pupil, .005]] as const) {
+    if (grow) eye.scale.set(1.18, 1.28, 1.05);
+    for (const [size, material, lift] of [[anime ? .72 : .62, iris, .002], [anime ? .36 : .3, pupil, .005]] as const) {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(meta.eyeR * 1.02 + lift, 24, 8, 0, Math.PI * 2, 0, size), material);
       cap.rotation.x = Math.PI / 2;
       eye.add(cap);
     }
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(meta.eyeR * .1, 8, 6), glint);
-    dot.position.set(meta.eyeR * .28, meta.eyeR * .3, meta.eyeR * .97);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(meta.eyeR * (anime ? .13 : .1), 10, 8), glint);
+    dot.position.set(meta.eyeR * .2, meta.eyeR * .16, meta.eyeR * .97);
     eye.add(dot);
     head.add(eye);
   }
@@ -429,6 +481,7 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
         m.geometry?.dispose();
         (m.material as THREE.Material | undefined)?.dispose();
       });
+      ramp.dispose();
       back.texture.dispose();
       front.texture.dispose();
     },
@@ -502,8 +555,14 @@ const CUTS: Record<Hair, Cut> = {
     : { length: .2 + t * .34 + .14 * r(), rise: 1.5, flow: [(r() - .5) * 1.6, 0, (r() - .5) * 1.6], bend: .02, width: .1 } },
 };
 
+/** The same cut, combed neatly: broader locks that lie close to each other. */
+const groomed = (cut: Cut): Cut => ({ ...cut, count: Math.round(cut.count * 1.25), lock: (...at) => {
+  const lock = cut.lock(...at);
+  return lock && { ...lock, rise: lock.rise * .22, length: lock.length * .8, width: .115, hug: Math.min(lock.hug ?? .1, .16) };
+} });
+
 // Thousands of thin tapered locks, combed over the head according to the hairstyle.
-function makeLocks(skull: number[], triangles: number[], depth: (i: number) => number, height: number, eyeY: number, cut: Cut) {
+function makeLocks(skull: number[], triangles: number[], depth: (i: number) => number, height: number, eyeY: number, cut: Cut, tint?: string) {
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const at = (i: number) => new THREE.Vector3(skull[i * 3], skull[i * 3 + 1], skull[i * 3 + 2]);
@@ -516,7 +575,9 @@ function makeLocks(skull: number[], triangles: number[], depth: (i: number) => n
   }
   const centre = new THREE.Vector3(0, eyeY + .15, .25);
   const position: number[] = [], normal: number[] = [], colour: number[] = [], index: number[] = [];
-  const dark = new THREE.Color('#070403'), light = new THREE.Color('#30201a'), tone = new THREE.Color();
+  const tone = new THREE.Color();
+  const dark = tint ? new THREE.Color(tint).multiplyScalar(.92) : new THREE.Color('#070403');
+  const light = tint ? new THREE.Color(tint).multiplyScalar(1.18) : new THREE.Color('#30201a');
   const smooth = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v, a, b);
   for (let k = 0; k < cut.count; k++) {
     const pick = random() * total;
@@ -550,7 +611,8 @@ function makeLocks(skull: number[], triangles: number[], depth: (i: number) => n
       for (const sign of [-1, 1]) {
         position.push(shown.x + side.x * sign, shown.y + side.y * sign, shown.z + side.z * sign);
         normal.push(around.x, around.y, around.z);
-        colour.push(tone.r * (.7 + .6 * f), tone.g * (.7 + .6 * f), tone.b * (.7 + .6 * f));
+        const shine = tint ? .92 + .16 * f : .7 + .6 * f;
+        colour.push(tone.r * shine, tone.g * shine, tone.b * shine);
       }
       point.addScaledVector(direction, length / parts);
       if (hug !== undefined) {

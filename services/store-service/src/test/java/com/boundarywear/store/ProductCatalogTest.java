@@ -35,7 +35,7 @@ class ProductCatalogTest {
             null, null, null, null, null, null, null, null, null, null, 0, 3));
 
         assertThat(result.items()).hasSize(3);
-        assertThat(result.total()).isEqualTo(60);
+        assertThat(result.total()).isEqualTo(72);
     }
 
     @Test

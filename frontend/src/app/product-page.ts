@@ -2,13 +2,14 @@ import { CurrencyPipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AnimeViewer, animeJersey } from './anime-viewer';
 import { Auth } from './auth';
 import { ProductDetail, ProductPage as Page, teamName } from './models';
 import { ProductCard } from './product-card';
 
 @Component({
   selector: 'app-product-page',
-  imports: [CurrencyPipe, RouterLink, ProductCard],
+  imports: [CurrencyPipe, RouterLink, ProductCard, AnimeViewer],
   template: `
     <p><a routerLink="/shop">Back to shop</a></p>
     @if (product.error()) {
@@ -17,12 +18,19 @@ import { ProductCard } from './product-card';
       <div class="detail">
         <div class="gallery">
           <div class="thumbs">
+            @if (art()) {
+              <button class="wide" [class.on]="in3d()" [attr.aria-pressed]="in3d()" (click)="flat.set(false)">3D view</button>
+            }
             @for (i of product.value().images; track i.url; let n = $index) {
-              <button [class.on]="shown() === n" [attr.aria-label]="'Picture ' + (n + 1)" (click)="shown.set(n)"><img [src]="i.url" alt=""></button>
+              <button [class.on]="!in3d() && shown() === n" [attr.aria-label]="'Picture ' + (n + 1)" (click)="shown.set(n); flat.set(true)"><img [src]="i.url" alt=""></button>
             }
           </div>
           <div class="panel main-shot">
-            <img [src]="product.value().images[shown()]?.url" [alt]="product.value().name">
+            @if (in3d()) {
+              <app-anime-viewer [art]="art()!" />
+            } @else {
+              <img [src]="product.value().images[shown()]?.url" [alt]="product.value().name">
+            }
           </div>
         </div>
 
@@ -79,6 +87,9 @@ export class ProductPage {
     const code = this.product.hasValue() ? this.product.value().team_code : null;
     return code ? { url: '/api/v1/products', params: { team: code, pageSize: 5 } } : undefined;
   });
+  art = computed(() => this.product.hasValue() ? animeJersey(this.product.value().images[0]?.url) : null);
+  flat = linkedSignal(() => { this.id(); return false; });
+  in3d = computed(() => !!this.art() && !this.flat());
   related = computed(() => this.sameTeam.hasValue()
     ? this.sameTeam.value().items.filter(p => p.id !== this.id()).slice(0, 4) : []);
   selected = computed(() => this.product.hasValue()
