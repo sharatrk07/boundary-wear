@@ -10,6 +10,7 @@ export interface PlayerMeta {
   hands: Record<'L' | 'R', { along: number[]; palm: number[] }>;
   style: { hair: Hair; beard: number; tache: number; goatee: number; brow: number };
   teethUp: Part; teethLow: Part; lashes: Part;
+  face: { z: number; y0: number; y1: number; map: string };
 }
 interface Part { pos: number[]; blink: number[]; index: number[] }
 export interface Kit {
@@ -22,7 +23,8 @@ const PARS = /* glsl */ `
 varying vec3 vRest; varying vec3 vInfo; varying float vFacing;
 uniform vec3 cPrimary, cSecond, cDark, cTrim, cSleeve, cCollar, cAccent, cSkin, cHair;
 uniform sampler2D uBack, uFront;
-uniform vec3 uMouth; uniform float uEyeY, uEyeX, uWaist, uAnkle, uNeckY, uNeckZ, uWide, uFoot, uBeard, uTache, uGoatee, uBrow;
+uniform vec3 uMouth; uniform float uEyeY, uEyeX, uWaist, uAnkle, uNeckY, uNeckZ, uWide, uFoot, uBeard, uTache, uGoatee, uBrow, uFaceZ, uFaceY0, uFaceY1;
+uniform sampler2D uFace;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float noise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -38,7 +40,6 @@ const PAINT = /* glsl */ `
   float collarY = uNeckY + .08 + clamp((uNeckZ + .25 - p.z) * .45, 0., .45);
   // skin, with a little unevenness so it does not look like plastic
   vec3 col = cSkin * (.97 + .06 * noise(p * 6.));
-  col = mix(col, col * vec3(1.08, .86, .82), .35 * (1. - smoothstep(.1, .55, length(vec2(ax - .55, p.y - uEyeY + .55)))) * step(.6, p.z));
   float rough = .55;
   if (vInfo.z > .5) {
     if (arm < .66) { col = cSleeve; rough = .8; if (arm > .57) col = cTrim; }
@@ -61,6 +62,10 @@ const PAINT = /* glsl */ `
     if (p.y > collarY - .14) col = cCollar;
   } else {
     // face: brows, lips, moustache and a short beard
+    // photographed skin, unwrapped round the head and tinted to this player's tone
+    vec2 faceUv = vec2(atan(p.x, p.z - uFaceZ) / 6.2831853 + .5, (p.y - uFaceY0) / (uFaceY1 - uFaceY0));
+    vec3 photo = pow(texture2D(uFace, faceUv).rgb * 2., vec3(2.));
+    col = mix(col, cSkin * photo, smoothstep(uNeckY + .05, uNeckY + .55, p.y));
     float hairline = uEyeY + .7 - .22 * ax * ax;
     float root = smoothstep(hairline - .14, hairline + .05, p.y + .05 * (noise(p * 18.) - .5)) * smoothstep(.3, .8, p.z);
     col = mix(col, cHair, root * .75);
@@ -76,10 +81,10 @@ const PAINT = /* glsl */ `
     float crease = band(p.y, uEyeY + .13 - .06 * ex * ex, uEyeY + .16 - .06 * ex * ex, .02);
     float lash = band(p.y, uEyeY + .065 - .07 * ex * ex, uEyeY + .1 - .07 * ex * ex, .012);
     float nearEye = (1. - smoothstep(.75, 1.15, abs(ex))) * step(.9, p.z);
-    col = mix(col, col * vec3(.66, .5, .46), crease * nearEye * .55);
+    col = mix(col, col * vec3(.66, .5, .46), crease * nearEye * .3);
     col = mix(col, cHair * .5, lash * nearEye * .7);
     float lip = smoothstep(.42, .7, vInfo.y) * step(1.2, p.z) * band(p.y, uMouth.y - .17, uMouth.y + .13, .03);
-    col = mix(col, cSkin * vec3(.88, .57, .58), lip * .72);
+    col = mix(col, col * vec3(.92, .72, .74), lip * .5);
     float below = 1. - smoothstep(uMouth.y - .16, uMouth.y - .02, p.y);
     float cheek = smoothstep(.34, .62, ax) * (1. - smoothstep(uMouth.y, uMouth.y + .28, p.y));
     float beard = max(below, cheek) * smoothstep(.35, .8, p.z) * smoothstep(uNeckY - .05, uNeckY + .35, p.y);
@@ -96,6 +101,15 @@ const PAINT = /* glsl */ `
   roughnessFactorOverride = rough;
 }
 `;
+
+function faceTexture(url: string) {
+  const texture = new THREE.TextureLoader().load(url);
+  // plain numbers, not colours; no mipmaps, so the seam at the back stays clean
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  return texture;
+}
 
 function printTexture(draw: (g: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
@@ -179,7 +193,8 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     uMouth: { value: new THREE.Vector3(...meta.mouth) }, uEyeY: { value: eyeY }, uEyeX: { value: meta.eyes[0][0] },
     uWide: { value: Math.abs(meta.bones.find(b => b.name === 'uarmL')!.pos[0]) / 2.09 },
     uFoot: { value: Math.abs(meta.feet[0].x) }, uBeard: { value: meta.style.beard }, uTache: { value: meta.style.tache },
-    uGoatee: { value: meta.style.goatee }, uBrow: { value: meta.style.brow }, uWaist: { value: meta.waist }, uAnkle: { value: meta.ankle }, uNeckY: { value: meta.neck[1] }, uNeckZ: { value: meta.neck[2] },
+    uGoatee: { value: meta.style.goatee }, uBrow: { value: meta.style.brow }, uFace: { value: faceTexture(meta.face.map) },
+    uFaceZ: { value: meta.face.z }, uFaceY0: { value: meta.face.y0 }, uFaceY1: { value: meta.face.y1 }, uWaist: { value: meta.waist }, uAnkle: { value: meta.ankle }, uNeckY: { value: meta.neck[1] }, uNeckZ: { value: meta.neck[2] },
   };
   const skin = new THREE.MeshStandardMaterial({ roughness: .6 });
   skin.onBeforeCompile = shader => {
@@ -420,7 +435,7 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   };
 }
 
-type Hair = 'quiff' | 'lowquiff' | 'crew' | 'partright' | 'sidepart' | 'buzz' | 'curly' | 'slick' | 'long' | 'mohawk' | 'fringe' | 'bun' | 'spiky';
+type Hair = 'crop' | 'flow' | 'pompadour' | 'fauxhawk' | 'undercut' | 'spikes' | 'quiff' | 'lowquiff' | 'crew' | 'partright' | 'sidepart' | 'buzz' | 'curly' | 'slick' | 'long' | 'mohawk' | 'fringe' | 'bun' | 'spiky';
 
 // Each style says how long a lock is, how far it stands off the head, which way it is combed,
 // how quickly it bends back, how much it curls, and how thick the skin-tight layer under it is.
@@ -429,7 +444,25 @@ interface Cut {
   lock(top: number, front: number, root: THREE.Vector3, random: () => number):
     { length: number; rise: number; flow: [number, number, number]; bend?: number; curl?: number; width?: number; hug?: number } | null;
 }
+const faded = (p: THREE.Vector3, t: number) => Math.abs(p.x) > .52 && t < .75;
+const FADE = { length: .055, rise: .08, flow: [0, -1, -.3] as [number, number, number], width: .03 };
+
 const CUTS: Record<Hair, Cut> = {
+  crop: { count: 3600, cap: 1.2, lock: (t, f, p, r) => faded(p, t) ? FADE :
+    ({ length: .12 + t * .22, rise: .12 + .1 * r(), flow: [(r() - .5) * .5, -.25, 1], width: .055, hug: .05 + t * .09 }) },
+  flow: { count: 3800, cap: 1.4, lock: (t, f, p) => {
+    const side = p.x < -.1 ? -1 : 1;
+    return { length: .2 + t * .6, rise: .03 + t * .1 + f * .2, flow: [side * (.25 + f * .4), -.55 * (1 - t), -1], width: .065, hug: .05 + t * .1 + f * .08 };
+  } },
+  pompadour: { count: 3600, cap: 1, lock: (t, f, p) => faded(p, t) ? FADE :
+    ({ length: .16 + t * .6 + f * .3, rise: .02 + t * .16 + f * .55, flow: [-p.x * .1, -.3 * (1 - t), -1], bend: .34 }) },
+  fauxhawk: { count: 3600, cap: .9, lock: (t, f, p, r) => faded(p, t) ? FADE :
+    ({ length: .12 + t * .3 * Math.max(.45, 1 - Math.abs(p.x)) + f * .08, rise: .08 + t * .45 * Math.max(.2, 1 - Math.abs(p.x) * 1.1) + f * .15,
+      flow: [-p.x * .7, -.35 * (1 - t), -.8 + (r() - .5) * .2], bend: .22, width: .07 }) },
+  undercut: { count: 3800, cap: .8, lock: (t, f, p) => faded(p, t) ? FADE :
+    ({ length: .15 + t * .7, rise: .02 + t * .14 + f * .2, flow: [t * 1.5, -.4 * (1 - t), -.8], width: .065, hug: .07 + t * .16 }) },
+  spikes: { count: 3000, cap: 1.2, lock: (t, f, p, r) => faded(p, t) ? FADE :
+    ({ length: .12 + t * .22 + .1 * r(), rise: .5 + t * .5, flow: [(r() - .5) * .7, -.2, .5 - f * .5 + (r() - .5) * .4], bend: .06, width: .075 }) },
   quiff: { count: 3000, cap: 1, lock: (t, f, _, r) =>
     ({ length: .1 + t * .46 + f * .22, rise: .01 + t * .14 + f * .36, flow: [-.45 * t + (r() - .5) * .3, -.65 * (1 - t), -1] }) },
   lowquiff: { count: 3200, cap: 1, lock: (t, f) =>
