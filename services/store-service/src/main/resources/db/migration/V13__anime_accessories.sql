@@ -1,0 +1,86 @@
+-- Anime store: kit bags, sipper bottles, fan scarves and keychains for the six anime teams.
+INSERT INTO products (name, description, category_code, team_code, anime_theme, price_paise, customisable) VALUES
+ ('Kitsune Kit Bag','Duffel kit bag with the Kitsune Strikers crest','accessory','kitsune','spirit fox',129900,false),
+ ('Kitsune Sipper Bottle','Sipper bottle in Kitsune Strikers colours','accessory','kitsune','spirit fox',39900,false),
+ ('Kitsune Fan Scarf','Fringed match-day scarf of the Kitsune Strikers','accessory','kitsune','spirit fox',59900,false),
+ ('Kitsune Crest Keychain','Keychain with the Kitsune Strikers crest','accessory','kitsune','spirit fox',19900,false),
+ ('Ronin Kit Bag','Duffel kit bag with the Ronin Royals crest','accessory','ronin','samurai',129900,false),
+ ('Ronin Sipper Bottle','Sipper bottle in Ronin Royals colours','accessory','ronin','samurai',39900,false),
+ ('Ronin Fan Scarf','Fringed match-day scarf of the Ronin Royals','accessory','ronin','samurai',59900,false),
+ ('Ronin Crest Keychain','Keychain with the Ronin Royals crest','accessory','ronin','samurai',19900,false),
+ ('Shinobi Kit Bag','Duffel kit bag with the Shinobi Shadows crest','accessory','shinobi','ninja',129900,false),
+ ('Shinobi Sipper Bottle','Sipper bottle in Shinobi Shadows colours','accessory','shinobi','ninja',39900,false),
+ ('Shinobi Fan Scarf','Fringed match-day scarf of the Shinobi Shadows','accessory','shinobi','ninja',59900,false),
+ ('Shinobi Crest Keychain','Keychain with the Shinobi Shadows crest','accessory','shinobi','ninja',19900,false),
+ ('Mecha Kit Bag','Duffel kit bag with the Mecha Mavericks crest','accessory','mecha','mecha',129900,false),
+ ('Mecha Sipper Bottle','Sipper bottle in Mecha Mavericks colours','accessory','mecha','mecha',39900,false),
+ ('Mecha Fan Scarf','Fringed match-day scarf of the Mecha Mavericks','accessory','mecha','mecha',59900,false),
+ ('Mecha Crest Keychain','Keychain with the Mecha Mavericks crest','accessory','mecha','mecha',19900,false),
+ ('Oni Kit Bag','Duffel kit bag with the Oni Outlaws crest','accessory','oni','oni',129900,false),
+ ('Oni Sipper Bottle','Sipper bottle in Oni Outlaws colours','accessory','oni','oni',39900,false),
+ ('Oni Fan Scarf','Fringed match-day scarf of the Oni Outlaws','accessory','oni','oni',59900,false),
+ ('Oni Crest Keychain','Keychain with the Oni Outlaws crest','accessory','oni','oni',19900,false),
+ ('Sakura Kit Bag','Duffel kit bag with the Sakura Sixers crest','accessory','sakura','sakura',129900,false),
+ ('Sakura Sipper Bottle','Sipper bottle in Sakura Sixers colours','accessory','sakura','sakura',39900,false),
+ ('Sakura Fan Scarf','Fringed match-day scarf of the Sakura Sixers','accessory','sakura','sakura',59900,false),
+ ('Sakura Crest Keychain','Keychain with the Sakura Sixers crest','accessory','sakura','sakura',19900,false);
+
+INSERT INTO product_variants (product_id, size, colour, fit, stock)
+SELECT p.id, 'ONE', c.colour, 'regular',
+  CASE abs(hashtext(p.name) % 10) WHEN 0 THEN 0 WHEN 1 THEN 2 ELSE 5 + abs(hashtext(p.name || 'ONE') % 30) END
+FROM products p
+JOIN (VALUES
+ ('Kitsune Kit Bag','orange'),
+ ('Kitsune Sipper Bottle','orange'),
+ ('Kitsune Fan Scarf','orange'),
+ ('Kitsune Crest Keychain','orange'),
+ ('Ronin Kit Bag','red'),
+ ('Ronin Sipper Bottle','red'),
+ ('Ronin Fan Scarf','red'),
+ ('Ronin Crest Keychain','red'),
+ ('Shinobi Kit Bag','black'),
+ ('Shinobi Sipper Bottle','black'),
+ ('Shinobi Fan Scarf','black'),
+ ('Shinobi Crest Keychain','black'),
+ ('Mecha Kit Bag','silver'),
+ ('Mecha Sipper Bottle','silver'),
+ ('Mecha Fan Scarf','silver'),
+ ('Mecha Crest Keychain','silver'),
+ ('Oni Kit Bag','red'),
+ ('Oni Sipper Bottle','red'),
+ ('Oni Fan Scarf','red'),
+ ('Oni Crest Keychain','red'),
+ ('Sakura Kit Bag','pink'),
+ ('Sakura Sipper Bottle','pink'),
+ ('Sakura Fan Scarf','pink'),
+ ('Sakura Crest Keychain','pink')
+) AS c(name, colour) ON c.name = p.name;
+
+INSERT INTO product_images (product_id, url)
+SELECT p.id, i.url FROM products p
+JOIN (VALUES
+ ('Kitsune Kit Bag','/art/kitsune-bag.svg'),
+ ('Kitsune Sipper Bottle','/art/kitsune-bottle.svg'),
+ ('Kitsune Fan Scarf','/art/kitsune-scarf.svg'),
+ ('Kitsune Crest Keychain','/art/kitsune-keychain.svg'),
+ ('Ronin Kit Bag','/art/ronin-bag.svg'),
+ ('Ronin Sipper Bottle','/art/ronin-bottle.svg'),
+ ('Ronin Fan Scarf','/art/ronin-scarf.svg'),
+ ('Ronin Crest Keychain','/art/ronin-keychain.svg'),
+ ('Shinobi Kit Bag','/art/shinobi-bag.svg'),
+ ('Shinobi Sipper Bottle','/art/shinobi-bottle.svg'),
+ ('Shinobi Fan Scarf','/art/shinobi-scarf.svg'),
+ ('Shinobi Crest Keychain','/art/shinobi-keychain.svg'),
+ ('Mecha Kit Bag','/art/mecha-bag.svg'),
+ ('Mecha Sipper Bottle','/art/mecha-bottle.svg'),
+ ('Mecha Fan Scarf','/art/mecha-scarf.svg'),
+ ('Mecha Crest Keychain','/art/mecha-keychain.svg'),
+ ('Oni Kit Bag','/art/oni-bag.svg'),
+ ('Oni Sipper Bottle','/art/oni-bottle.svg'),
+ ('Oni Fan Scarf','/art/oni-scarf.svg'),
+ ('Oni Crest Keychain','/art/oni-keychain.svg'),
+ ('Sakura Kit Bag','/art/sakura-bag.svg'),
+ ('Sakura Sipper Bottle','/art/sakura-bottle.svg'),
+ ('Sakura Fan Scarf','/art/sakura-scarf.svg'),
+ ('Sakura Crest Keychain','/art/sakura-keychain.svg')
+) AS i(name, url) ON i.name = p.name;
