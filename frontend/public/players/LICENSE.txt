@@ -1,0 +1,1 @@
+Player models are built from the MakeHuman community base mesh and targets, released under CC0 1.0.

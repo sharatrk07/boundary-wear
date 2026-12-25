@@ -1,13 +1,11 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { STANDING, figure } from './figure';
 import { LeagueTeam } from './league';
-import { SvgMarkup } from './teams';
 
 @Component({
   selector: 'app-league',
-  imports: [RouterLink, SvgMarkup],
+  imports: [RouterLink],
   template: `
     <section class="banner">
       <p>Ten cities. Ten captains.</p>
@@ -18,13 +16,13 @@ import { SvgMarkup } from './teams';
       <p role="alert">Could not load the teams. Please try again.</p>
     } @else {
       <ul class="cards">
-        @for (c of cards(); track c.team.code; let i = $index) {
-          <li [style.--c]="c.team.primary_colour" [style.--d]="c.team.dark_colour" [style.--s]="c.team.second_colour" [style.--a]="c.team.accent_colour"
+        @for (team of teams(); track team.code; let i = $index) {
+          <li [style.--c]="team.primary_colour" [style.--d]="team.dark_colour" [style.--s]="team.second_colour" [style.--a]="team.accent_colour"
               [style.animation-delay.ms]="i * 80">
-            <a [routerLink]="['/t20', c.team.code]">
-              <svg class="crest" viewBox="-42 -42 84 84" aria-hidden="true"><path [attr.d]="c.team.crest_path"/></svg>
-              <svg class="player" viewBox="100 24 400 450" aria-hidden="true" [appSvg]="c.art"></svg>
-              <span class="name">{{ c.team.name }}</span>
+            <a [routerLink]="['/t20', team.code]">
+              <svg class="crest" viewBox="-42 -42 84 84" aria-hidden="true"><path [attr.d]="team.crest_path"/></svg>
+              <img class="player" src="/players/{{ team.code }}.webp" alt="" width="400" height="460" loading="lazy">
+              <span class="name">{{ team.name }}</span>
               <span class="go">Customise jersey →</span>
             </a>
           </li>
@@ -54,7 +52,7 @@ import { SvgMarkup } from './teams';
     .cards a:hover::after, .cards a:focus-visible::after { transform: translateX(120%); transition: transform .7s; }
     .crest { position: absolute; top: 12px; left: 12px; width: 46px; height: 46px; fill: var(--a); stroke: var(--d); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; transition: transform .5s; }
     a:hover .crest { transform: rotate(360deg) scale(1.15); }
-    .player { display: block; width: 100%; height: 260px; margin-top: 8px; transform-origin: 50% 100%; transition: transform .25s;
+    .player { display: block; width: 100%; height: 260px; object-fit: cover; object-position: top; margin-top: 8px; transform-origin: 50% 100%; transition: transform .25s;
       animation: breathe 3.6s ease-in-out infinite; }
     a:hover .player { transform: scale(1.08); animation: none; }
     .name { position: relative; flex: 1; padding: 10px 14px 0; background: var(--d); font: 800 italic 1.6rem/1.1 var(--head); text-transform: uppercase; }
@@ -70,9 +68,5 @@ import { SvgMarkup } from './teams';
 })
 export class LeaguePage {
   readonly league = httpResource<LeagueTeam[]>(() => '/api/v1/league');
-  readonly cards = computed(() =>
-    (this.league.hasValue() ? this.league.value() : []).map(team => ({
-      team,
-      art: figure(team.players[0], team, { ...STANDING, id: `c${team.code}` }),
-    })));
+  readonly teams = computed(() => (this.league.hasValue() ? this.league.value() : []));
 }
